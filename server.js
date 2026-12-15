@@ -10,14 +10,37 @@ const DATA_PATH = "data/scores.json";
 app.use(express.json({ limit: "100kb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
-const emptyDatabase = () => ({
-  candidates: [],
-  updatedAt: null,
-  status: "waiting_for_source",
-  source: "รอข้อมูลจาก TBO AWARDS และ LINE TODAY",
-  sources: {},
-  history: []
-});
+const emptyDatabase = () => {
+  const candidates = [
+    { name: "Offroad KTP", websitePercent: 48.68, linePercent: 31.44 },
+    { name: "Bank", websitePercent: 27.92, linePercent: 20.43 },
+    { name: "Tee (Wanpichit)", websitePercent: 5.23, linePercent: 20.69 },
+    { name: "Ongsa", websitePercent: 1.95, linePercent: 14.30 },
+    { name: "Chef", websitePercent: 13.34, linePercent: 9.41 },
+    { name: "Ouwou", websitePercent: 1.00, linePercent: 2.50 },
+    { name: "Tutor", websitePercent: 1.54, linePercent: 0.66 },
+    { name: "Tee (Boonyakiat)", websitePercent: 0.36, linePercent: 0.57 }
+  ].map(item => ({
+    ...item,
+    combinedPercent: (item.websitePercent * 0.5) + (item.linePercent * 0.5)
+  })).sort((a, b) => b.combinedPercent - a.combinedPercent);
+  const updatedAt = "2026-12-15T17:05:00.000Z";
+  return {
+    candidates,
+    updatedAt,
+    status: "historical_reference",
+    source: "ข้อมูลย้อนหลังจากภาพหน้าจอวันที่ 16 ธ.ค. 2026 เวลาประมาณ 00:05 น. ไม่ใช่คะแนนสด",
+    sources: {
+      website: "https://tboawardsvote.com/vote?type=Series&category=voting.series.7",
+      lineToday: "https://liff.line.me/1454988218-NjbXbq18/v3/poll/1Dz3N28?utm_source=ttshare"
+    },
+    history: [{
+      updatedAt,
+      offroad: candidates.find(item => /offroad/i.test(item.name)),
+      ranking: candidates.map(item => ({ name: item.name, combinedPercent: item.combinedPercent }))
+    }]
+  };
+};
 
 let database = emptyDatabase();
 let loadPromise;
@@ -31,10 +54,12 @@ async function loadDatabase() {
           database = await new Response(saved.stream).json();
         }
       } catch (error) {
-        // A missing blob means this is the first run. Other errors are logged
-        // and writes will still fail visibly rather than claiming persistence.
-        if (!/not found|404/i.test(String(error && error.message))) {
+        // On first run, persist the clearly-labelled historical screenshot baseline.
+        if (/not found|404/i.test(String(error && error.message))) {
+          await saveDatabase(database);
+        } else {
           console.error("Persistent score store read failed:", error.message);
+          throw error;
         }
       }
       return database;
