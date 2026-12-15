@@ -1,0 +1,55 @@
+{
+  "purpose": "TEST_ONLY_NOT_LIVE_RESULTS",
+  "capturedAt": "2026-12-16T00:05:00+07:00",
+  "capturedFromScreenshots": true,
+  "sources": {
+    "lineToday": "https://liff.line.me/1454988218-NjbXbq18/v3/poll/1Dz3N28?utm_source=ttshare",
+    "website": "https://tboawardsvote.com/vote?type=Series&category=voting.series.7"
+  },
+  "weighting": {
+    "website": 0.5,
+    "lineToday": 0.5
+  },
+  "candidates": [
+    {
+      "name": "ออฟโรด - กันตภณ จินดาทวีผล",
+      "linePercent": 31.44,
+      "websitePercent": 48.68
+    },
+    {
+      "name": "ตี๋ - วันพิชิต นิมิตภาคภูมิ",
+      "linePercent": 20.69,
+      "websitePercent": 5.23
+    },
+    {
+      "name": "แบงค์ - อาทิตย์ ตั้งวิบูลย์พาณิชย์",
+      "linePercent": 20.43,
+      "websitePercent": 27.92
+    },
+    {
+      "name": "องศา - ธีร์ธัช คุ้มเมือง",
+      "linePercent": 14.3,
+      "websitePercent": 1.95
+    },
+    {
+      "name": "เชฟ - วรพงษ์ วาเลาะ",
+      "linePercent": 9.41,
+      "websitePercent": 13.34
+    },
+    {
+      "name": "อู๋อู๋ - ธนภูมิ เศรษฐสิทธิกุล",
+      "linePercent": 2.5,
+      "websitePercent": 1
+    },
+    {
+      "name": "ติวเตอร์ - กรภัทร์ ลำน้อย",
+      "linePercent": 0.66,
+      "websitePercent": 1.54
+    },
+    {
+      "name": "ตี๋ - บุญยเกียรติ วงค์ษาแจ่ม",
+      "linePercent": 0.57,
+      "websitePercent": 0.36
+    }
+  ]
+}
