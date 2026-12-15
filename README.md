@@ -39,3 +39,15 @@ The current app has no database dependency. The latest snapshot and server-side 
 - `GET /api/status`
 - `GET /api/scores` (should show waiting_for_source before a verified submission)
 - POST a test payload to `/api/admin/scores` with a test key in a local environment only.
+
+
+## Screenshot-based verification fixture
+The file `test/fixtures/score-snapshot-2026-12-16.json` stores the percentages transcribed from the user's screenshots for test purposes only. It is explicitly marked `TEST_ONLY_NOT_LIVE_RESULTS` and must not be treated as current/live voting data.
+
+Run the fixture checks with:
+
+```bash
+npm test
+```
+
+These checks validate that both source percentage sets total 100% within tolerance, apply the 50:50 formula, and produce the expected ranking. They do not verify live scraping, source APIs, the browser UI, or persistent storage.
