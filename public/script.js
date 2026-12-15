@@ -86,7 +86,8 @@ function renderScores(data) {
   document.getElementById("votes").textContent = formatPercent(offroad.combinedPercent);
   document.getElementById("percentage").textContent = formatPercent(offroad.combinedPercent);
   document.getElementById("difference").textContent = (difference >= 0 ? "+" : "") + formatPercent(difference);
-  document.getElementById("dataStatus").textContent = "มีข้อมูล";
+  document.getElementById("dataStatus").textContent = data.status === "historical_reference" ? "ข้อมูลย้อนหลัง" : "มีข้อมูล";
+  document.querySelector(".highlight h2").textContent = data.status === "historical_reference" ? "อันดับจากข้อมูลย้อนหลัง" : "อันดับปัจจุบัน";
   document.querySelector(".stats .card:first-child .label").textContent = "คะแนนรวมถ่วงน้ำหนัก";
 
   document.getElementById("ranking").innerHTML = candidates.map((person, index) => `
