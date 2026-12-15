@@ -2,72 +2,95 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OFFROAD VOTE TRACKER</title>
-<link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101010">
+  <title>OFFROAD VOTE TRACKER</title>
+  <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
+  <header class="header">
+    <div class="brand">OFFROAD <span>VOTE TRACKER</span></div>
+    <div class="status">
+      <span class="dot"></span>
+      ระบบติดตามคะแนน
+    </div>
+  </header>
 
-<header>
-  <div class="brand">OFFROAD VOTE TRACKER</div>
-  <p>TBO AWARDS 2026</p>
-  <h1>Series Actor of the Year</h1>
-  <p>ติดตามคะแนนและอันดับของออฟโรด</p>
-</header>
+  <main class="container">
 
-<main>
+    <section class="hero">
+      <p class="eyebrow">TBO AWARDS 2026</p>
+      <h1>OFFROAD<br><span>VOTE TRACKER</span></h1>
+      <p>ติดตามคะแนนและอันดับแบบใกล้ชิด</p>
+    </section>
 
-<section class="hero">
-  <p>OFFROAD KTP</p>
-  <h2 id="offroadPercent">--.--%</h2>
-  <div class="rank" id="offroadRank">รอข้อมูลจริง</div>
-  <p>เปอร์เซ็นต์คะแนนจากคะแนนรวมในสาขา</p>
-</section>
+    <section class="card highlight">
+      <p class="label">OFFROAD KTP</p>
+      <h2>อันดับปัจจุบัน</h2>
+      <div class="rank" id="rank">--</div>
+      <p>Series Actor of the Year 2026</p>
+    </section>
 
-<section class="summary">
-  <div class="box">
-    <span>อันดับล่าสุด</span>
-    <strong id="rank">—</strong>
-  </div>
-  <div class="box">
-    <span>ห่างจากอันดับ 2</span>
-    <strong id="gap">—</strong>
-  </div>
-  <div class="box">
-    <span>อัปเดตล่าสุด</span>
-    <strong id="updated">—</strong>
-  </div>
-</section>
+    <section class="stats">
+      <div class="card">
+        <p class="label">คะแนนโหวต</p>
+        <h2 id="votes">รอข้อมูล</h2>
+      </div>
+      <div class="card">
+        <p class="label">เปอร์เซ็นต์</p>
+        <h2 id="percentage">--%</h2>
+      </div>
+      <div class="card">
+        <p class="label">ส่วนต่างจากอันดับ 2</p>
+        <h2 id="difference">--</h2>
+      </div>
+      <div class="card">
+        <p class="label">สถานะข้อมูล</p>
+        <h2 id="dataStatus">รอเชื่อมต่อ</h2>
+      </div>
+    </section>
 
-<section class="panel">
-  <h2>🏆 LIVE VOTING RANKING</h2>
-  <p>อันดับผู้เข้าชิงทั้ง 8 คน</p>
-  <div id="leaderboard">
-    <p class="waiting">กำลังรอเชื่อมต่อข้อมูลคะแนนจริง</p>
-  </div>
-</section>
+    <section class="card">
+      <h2>คะแนนผู้เข้าชิง</h2>
+      <p class="muted">แสดงข้อมูลเมื่อเชื่อมต่อแหล่งคะแนนสำเร็จ</p>
+      <div id="ranking">
+        <p class="empty">กำลังรอข้อมูลคะแนน...</p>
+      </div>
+    </section>
 
-<section class="panel">
-  <h2>📈 SCORE HISTORY</h2>
-  <p>ประวัติเปอร์เซ็นต์คะแนนของออฟโรด</p>
-  <div id="history">
-    ยังไม่มีประวัติข้อมูล
-  </div>
-</section>
+    <section class="card">
+      <h2>ประวัติคะแนน</h2>
+      <p class="muted">บันทึกการเปลี่ยนแปลงรายชั่วโมง</p>
+      <div id="history">
+        <p class="empty">ยังไม่มีข้อมูลย้อนหลัง</p>
+      </div>
+    </section>
 
-<section class="panel">
-  <h2>🔄 UPDATE STATUS</h2>
-  <p id="status">กำลังรอข้อมูลจากระบบ</p>
-  <p>ตรวจสอบข้อมูลทุก 60 นาที</p>
-</section>
+    <section class="card update-card">
+      <p class="label">LAST UPDATE</p>
+      <h3 id="lastUpdate">ยังไม่ได้รับข้อมูล</h3>
+      <button id="refreshBtn" onclick="loadScores()">
+        ↻ รีเฟรชข้อมูล
+      </button>
+      <p class="muted">ระบบจะตรวจสอบข้อมูลตามรอบที่กำหนด</p>
+    </section>
 
-</main>
+    <section class="sources">
+      <h3>แหล่งข้อมูล</h3>
+      <a href="https://tboawardsvote.com/vote?type=Series&category=voting.series.7" target="_blank">
+        TBO AWARDS VOTING ↗
+      </a>
+    </section>
 
-<footer>
-  OFFROAD KTP FAN SUPPORT PROJECT 🩵
-</footer>
+  </main>
 
-<script src="script.js"></script>
+  <footer>
+    <p>OFFROAD VOTE TRACKER</p>
+    <p>Fan-made project • For support purposes</p>
+  </footer>
+
+  <script src="script.js"></script>
 </body>
 </html>
