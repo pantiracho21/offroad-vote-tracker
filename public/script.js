@@ -1,6 +1,6 @@
 
 const API_URL = "/api/scores";
-const REFRESH_INTERVAL = 60 * 60 * 1000;
+const REFRESH_INTERVAL = 60 * 1000;
 const HISTORY_KEY = "offroad_vote_history";
 
 const OFFROAD_KEYWORDS = ["ออฟโรด", "offroad"];
