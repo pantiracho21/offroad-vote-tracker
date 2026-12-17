@@ -14,17 +14,17 @@ module.exports = async function handler(req, res) {
     });
     const previous = previousBlob ? await new Response(previousBlob.stream).json() : {};
     const raw = [
-      ["Offroad KTP",48.48,32.21],["Bank",27.99,21.63],
-      ["Tee (Wanpichit)",5.25,19.34],["Chef",13.43,9.94],
-      ["Ongsa",1.92,13.26],["Ouwou",1.05,2.18],
-      ["Tutor",1.51,0.57],["Tee (Boonyakiat)",0.36,0.85]
+      ["Offroad KTP",47.97,30.81],["Bank",28.71,25.98],
+      ["Chef",13.32,9.68],["Tee (Wanpichit)",5.19,17.82],
+      ["Ongsa",1.90,12.23],["Tutor",1.49,0.52],
+      ["Ouwou",1.06,2.05],["Tee (Boonyakiat)",0.36,0.91]
     ];
     const candidates = raw.map(([name,websitePercent,linePercent]) => ({
       name, websitePercent, linePercent,
       combinedPercent: (websitePercent + linePercent) / 2
     })).sort((a,b) => b.combinedPercent - a.combinedPercent);
     const updatedAt = new Date().toISOString();
-    const source = "TBO และ LINE TODAY จากภาพหน้าจอ 17 ธ.ค. 2569 เวลา 08:14–08:15 น.";
+    const source = "TBO และ LINE TODAY จากภาพหน้าจอ 17 ธ.ค. 2569 เวลา 23:35–23:37 น.";
     const snapshot = {
       updatedAt, source, candidates,
       sources: {
