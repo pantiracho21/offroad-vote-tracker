@@ -136,6 +136,56 @@ app.post("/api/admin/scores", async (req, res) => {
   }
 });
 
+
+// One-time, fixed snapshot import. Remove this route immediately after verified execution.
+app.post("/api/internal/import-7f2c9a61d4e8b305", async (_req, res) => {
+  try {
+    const marker = "data/import-7f2c9a61d4e8b305.done";
+    try {
+      const done = await get(marker, { access: "private" });
+      if (done && done.statusCode === 200) return res.status(409).json({ error: "Already applied" });
+    } catch (error) {
+      if (!/not found|404/i.test(String(error && error.message))) throw error;
+    }
+    const candidates = normalizeCandidates([
+      { name: "Offroad KTP", websitePercent: 48.48, linePercent: 32.21 },
+      { name: "Bank", websitePercent: 27.99, linePercent: 21.63 },
+      { name: "Tee (Wanpichit)", websitePercent: 5.25, linePercent: 19.34 },
+      { name: "Chef", websitePercent: 13.43, linePercent: 9.94 },
+      { name: "Ongsa", websitePercent: 1.92, linePercent: 13.26 },
+      { name: "Ouwou", websitePercent: 1.05, linePercent: 2.18 },
+      { name: "Tutor", websitePercent: 1.51, linePercent: 0.57 },
+      { name: "Tee (Boonyakiat)", websitePercent: 0.36, linePercent: 0.85 }
+    ]);
+    const previous = await readData();
+    const updatedAt = new Date().toISOString();
+    const source = "TBO และ LINE TODAY จากภาพหน้าจอ 17 ธ.ค. 2569 เวลา 08:14–08:15 น.";
+    const snapshot = {
+      updatedAt, source, candidates, sources: SOURCES, status: "manual_verified",
+      history: [
+        ...((previous && Array.isArray(previous.history)) ? previous.history : []),
+        { updatedAt, source, candidates }
+      ].slice(-500)
+    };
+    await put(DATA_KEY, JSON.stringify(snapshot), {
+      access: "private", addRandomSuffix: false, allowOverwrite: true,
+      contentType: "application/json"
+    });
+    await put(marker, JSON.stringify({ updatedAt }), {
+      access: "private", addRandomSuffix: false, allowOverwrite: true,
+      contentType: "application/json"
+    });
+    const verified = await readData();
+    if (!verified || verified.updatedAt !== updatedAt || verified.history.length !== snapshot.history.length) {
+      throw new Error("Blob read-back verification failed");
+    }
+    return res.json({ success: true, persisted: true, updatedAt, historyCount: verified.history.length, candidates: verified.candidates });
+  } catch (error) {
+    console.error("One-time import failed:", error);
+    return res.status(503).json({ error: "Snapshot import failed" });
+  }
+});
+
 app.get("/", (_req, res) => res.sendFile(path.join(__dirname, "public", "index.html")));
 
 module.exports = app;
