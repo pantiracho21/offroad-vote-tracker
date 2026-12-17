@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101010">
+<title>Admin • OFFROAD VOTE TRACKER</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+.admin-grid{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:10px;align-items:center}
+.admin-row{padding:12px 0;border-bottom:1px solid var(--border)}
+.admin-grid input{width:100%;min-width:0;padding:10px;border:1px solid var(--border);border-radius:8px;background:#101010;color:white;font:inherit}
+.admin-head{color:var(--gold);font-size:13px}
+.admin-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.admin-message{margin-top:15px;padding:12px;border-radius:8px;white-space:pre-wrap}
+.admin-message.error{background:#3a1717;color:#ffb5b5}
+.admin-message.success{background:#17351f;color:#b7f5c5}
+@media(max-width:560px){.admin-grid{grid-template-columns:1.1fr 1fr 1fr;gap:6px}.admin-grid input{padding:8px;font-size:13px}.admin-row{font-size:13px}}
+</style>
+</head>
+<body>
+<header class="header"><div class="brand">OFFROAD <span>VOTE TRACKER</span></div><a href="/" style="color:var(--gold);text-decoration:none">กลับหน้า Dashboard</a></header>
+<main class="container">
+<section class="hero"><p class="eyebrow">ADMIN PANEL</p><h1>อัปเดต<span>คะแนน</span></h1><p>ส่งคะแนนผ่านระบบยืนยันตัวตน และบันทึกประวัติลง Vercel Blob</p></section>
+<section class="card">
+<h2>คะแนนชุดล่าสุดจากภาพ 17 ธ.ค. 2569 เวลา 23:35–23:37 น.</h2>
+<p class="muted">แก้ตัวเลขได้ก่อนบันทึก ระบบคำนวณคะแนนรวม TBO/LINE แบบ 50:50 ให้อัตโนมัติ</p>
+<div class="admin-grid admin-head admin-row"><span>ผู้เข้าชิง</span><span>TBO (%)</span><span>LINE (%)</span></div>
+<div id="scoreRows"></div>
+<div class="admin-grid admin-row"><strong>รวม</strong><strong id="tboTotal">100.00%</strong><strong id="lineTotal">100.00%</strong></div>
+</section>
+<section class="card">
+<h2>ยืนยันตัวตนผู้ดูแล</h2>
+<label for="adminKey" class="muted">ADMIN_API_KEY (กรอกในหน้านี้เท่านั้น ไม่ส่งให้แชตและไม่บันทึกลงเบราว์เซอร์)</label>
+<input id="adminKey" type="password" autocomplete="off" spellcheck="false" placeholder="วางรหัสผู้ดูแลจาก Vercel Environment Variables" style="width:100%;margin-top:8px;padding:12px;border:1px solid var(--border);border-radius:8px;background:#101010;color:white;font:inherit">
+<div class="admin-actions"><button id="saveBtn" type="button">บันทึกคะแนนลง Blob</button><button type="button" id="reloadBtn" style="background:#333;color:white">โหลดค่าชุดนี้ใหม่</button></div>
+<div id="message" aria-live="polite"></div>
+<p class="muted">ก่อนบันทึก ระบบตรวจยอด TBO และ LINE ให้รวม 100% และตรวจอ่านข้อมูลกลับจาก Blob หลังบันทึก</p>
+</section>
+</main>
+<script>
+const initial = [
+ ["Offroad KTP",47.97,30.81],
+ ["Bank",28.71,25.98],
+ ["Chef",13.32,9.68],
+ ["Tee (Wanpichit)",5.19,17.82],
+ ["Ongsa",1.90,12.23],
+ ["Tutor",1.49,0.52],
+ ["Ouwou",1.06,2.05],
+ ["Tee (Boonyakiat)",0.36,0.91]
+];
+const rows = document.getElementById("scoreRows");
+const message = document.getElementById("message");
+function renderRows(data){
+ rows.innerHTML="";
+ data.forEach((p,i)=>{
+  const row=document.createElement("div"); row.className="admin-grid admin-row";
+  const name=document.createElement("strong"); name.textContent=p[0];
+  const tbo=document.createElement("input"); tbo.type="number"; tbo.min="0"; tbo.max="100"; tbo.step="0.01"; tbo.value=p[1]; tbo.dataset.index=i; tbo.dataset.channel="tbo"; tbo.setAttribute("aria-label",p[0]+" TBO");
+  const line=document.createElement("input"); line.type="number"; line.min="0"; line.max="100"; line.step="0.01"; line.value=p[2]; line.dataset.index=i; line.dataset.channel="line"; line.setAttribute("aria-label",p[0]+" LINE TODAY");
+  row.append(name,tbo,line); rows.append(row);
+ });
+ rows.addEventListener("input",updateTotals);
+ updateTotals();
+}
+function getValues(){
+ return initial.map((p,i)=>[
+  p[0],
+  Number(rows.querySelector('[data-index="'+i+'"][data-channel="tbo"]').value),
+  Number(rows.querySelector('[data-index="'+i+'"][data-channel="line"]').value)
+ ]);
+}
+function updateTotals(){
+ const values=getValues();
+ const t=values.reduce((s,p)=>s+p[1],0), l=values.reduce((s,p)=>s+p[2],0);
+ document.getElementById("tboTotal").textContent=t.toFixed(2)+"%";
+ document.getElementById("lineTotal").textContent=l.toFixed(2)+"%";
+}
+function show(text,type){
+ message.className="admin-message "+type; message.textContent=text;
+}
+renderRows(initial);
+document.getElementById("reloadBtn").addEventListener("click",()=>{renderRows(initial);document.getElementById("adminKey").value="";show("โหลดคะแนนชุดจากภาพเริ่มต้นแล้ว","success");});
+document.getElementById("saveBtn").addEventListener("click",async()=>{
+ const key=document.getElementById("adminKey").value.trim();
+ if(!key){show("กรุณากรอกรหัสผู้ดูแลในช่องนี้ก่อน","error");return;}
+ const values=getValues();
+ if(values.some(p=>!Number.isFinite(p[1])||!Number.isFinite(p[2])||p[1]<0||p[1]>100||p[2]<0||p[2]>100)){show("พบตัวเลขไม่ถูกต้อง กรุณาตรวจทุกช่อง","error");return;}
+ const t=values.reduce((s,p)=>s+p[1],0), l=values.reduce((s,p)=>s+p[2],0);
+ if(Math.abs(t-100)>0.15||Math.abs(l-100)>0.15){show("ยอดรวมต้องเท่ากับ 100% ทั้ง TBO และ LINE (คลาดเคลื่อนได้ไม่เกิน 0.15%)","error");return;}
+ const btn=document.getElementById("saveBtn");btn.disabled=true;btn.textContent="กำลังบันทึกและตรวจสอบ...";
+ try{
+  const response=await fetch("/api/admin/scores",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},body:JSON.stringify({
+   source:"TBO + LINE TODAY จากภาพหน้าจอ 17 ธ.ค. 2569 เวลา 23:35–23:37 น.",
+   candidates:values.map(p=>({name:p[0],websitePercent:p[1],linePercent:p[2]}))
+  })});
+  const result=await response.json();
+  if(!response.ok||!result.success||!result.persisted)throw new Error(result.error||"บันทึกไม่สำเร็จ");
+  document.getElementById("adminKey").value="";
+  show("บันทึกลง Vercel Blob สำเร็จ และอ่านกลับตรวจสอบแล้ว\nเวลา: "+new Date(result.updatedAt).toLocaleString("th-TH")+"\nผู้เข้าชิง: "+result.candidateCount+" คน\nประวัติทั้งหมด: "+result.historyCount+" ชุด\nกำลังกลับไปหน้า Dashboard...","success");
+  setTimeout(()=>location.href="/?updated="+Date.now(),1800);
+ }catch(error){show("ยังบันทึกไม่สำเร็จ: "+error.message+"\nตรวจรหัสผู้ดูแลและลองอีกครั้ง","error");}
+ finally{btn.disabled=false;btn.textContent="บันทึกคะแนนลง Blob";}
+});
+</script>
+</body>
+</html>
