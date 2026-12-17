@@ -52,7 +52,7 @@ function saveHistory(person, percentage) {
 }
 
 function showHistory() {
-  const history = getHistory();
+  const history = window.__serverHistory || getHistory();
   const container = document.getElementById("history");
 
   if (!container) return;
@@ -67,7 +67,7 @@ function showHistory() {
     .map(item => `
       <div class="history-item">
         <strong>${item.percentage.toFixed(2)}%</strong>
-        <span>${formatNumber(item.votes)} คะแนน</span>
+        <span>${formatPercent(item.votes)} คะแนนรวม</span>
         <small>${item.time}</small>
       </div>
     `).join("");
@@ -112,7 +112,7 @@ function renderScores(data) {
     person => person === offroad
   ) + 1;
 
-  const percentage = offroad.votes / total * 100;
+  const percentage = offroad.votes;
   const second = candidates[1];
 
   const difference = second
@@ -123,14 +123,14 @@ function renderScores(data) {
     "#" + rank;
 
   document.getElementById("votes").textContent =
-    formatNumber(offroad.votes);
+    formatPercent(offroad.votes);
 
   document.getElementById("percentage").textContent =
     formatPercent(percentage);
 
   document.getElementById("difference").textContent =
     (difference >= 0 ? "+" : "") +
-    formatNumber(difference);
+    formatPercent(difference);
 
   document.getElementById("dataStatus").textContent =
     "เชื่อมต่อแล้ว";
@@ -138,7 +138,7 @@ function renderScores(data) {
   const ranking = document.getElementById("ranking");
 
   ranking.innerHTML = candidates.map((person, index) => {
-    const share = person.votes / total * 100;
+    const share = Number(person.votes);
 
     return `
       <div class="candidate">
@@ -150,12 +150,17 @@ function renderScores(data) {
           <div class="bar-fill"
                style="width:${share}%"></div>
         </div>
-        <small>${formatNumber(person.votes)} คะแนน</small>
+        <small>${formatPercent(share)} คะแนนรวม</small>
       </div>
     `;
   }).join("");
 
-  saveHistory(offroad, percentage);
+  window.__serverHistory = Array.isArray(data.history) ? data.history.map(item => ({
+    hour: item.updatedAt,
+    time: new Date(item.updatedAt).toLocaleString("th-TH"),
+    votes: (item.candidates || []).find(x => /offroad/i.test(x.name))?.combinedPercent || 0,
+    percentage: (item.candidates || []).find(x => /offroad/i.test(x.name))?.combinedPercent || 0
+  })) : [];
   showHistory();
 
   const updated = data.updatedAt
