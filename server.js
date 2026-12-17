@@ -1,16 +1,24 @@
 const express = require("express");
 const path = require("path");
+const crypto = require("crypto");
 const { get, put } = require("@vercel/blob");
 
 const app = express();
-app.use(express.json({ limit: "32kb" }));
+app.disable("x-powered-by");
+app.use(express.json({ limit: "32kb", strict: true }));
 app.use(express.static(path.join(__dirname, "public")));
 
 const DATA_KEY = "data/scores.json";
+const MAX_HISTORY = 500;
 const SOURCES = {
   website: "https://tboawardsvote.com/vote?type=Series&category=voting.series.7",
   lineToday: "https://liff.line.me/1454988218-NjbXbq18/v3/poll/1Dz3N28?utm_source=ttshare"
 };
+
+function noStore(res) {
+  res.set("Cache-Control", "no-store, no-cache, must-revalidate");
+  res.set("Pragma", "no-cache");
+}
 
 async function readData() {
   try {
@@ -21,6 +29,17 @@ async function readData() {
     if (/not found|404/i.test(String(error && error.message))) return null;
     throw error;
   }
+}
+
+function isAuthorized(req) {
+  const expected = process.env.ADMIN_API_KEY || "";
+  const supplied = String(req.headers.authorization || "");
+  const prefix = "Bearer ";
+  if (!expected || !supplied.startsWith(prefix)) return false;
+  const actualBuffer = Buffer.from(supplied.slice(prefix.length));
+  const expectedBuffer = Buffer.from(expected);
+  return actualBuffer.length === expectedBuffer.length &&
+    crypto.timingSafeEqual(actualBuffer, expectedBuffer);
 }
 
 function normalizeCandidates(input) {
@@ -46,7 +65,7 @@ function normalizeCandidates(input) {
       name,
       websitePercent,
       linePercent,
-      combinedPercent: (websitePercent + linePercent) / 2
+      combinedPercent: Number(((websitePercent + linePercent) / 2).toFixed(6))
     };
   });
   const websiteTotal = candidates.reduce((sum, x) => sum + x.websitePercent, 0);
@@ -58,26 +77,26 @@ function normalizeCandidates(input) {
 }
 
 app.get("/api/scores", async (_req, res) => {
-  res.set("Cache-Control", "no-store");
+  noStore(res);
   try {
     const data = await readData();
     if (!data) return res.json({ candidates: [], history: [], updatedAt: null, status: "waiting_for_source" });
-    const candidates = (data.candidates || []).map((x) => ({
+    const candidates = (Array.isArray(data.candidates) ? data.candidates : []).map((x) => ({
       ...x,
       votes: Number(x.combinedPercent)
     }));
-    res.json({ ...data, candidates, history: data.history || [], status: "connected" });
+    return res.json({ ...data, candidates, history: Array.isArray(data.history) ? data.history : [], status: "connected" });
   } catch (error) {
     console.error("Blob read failed:", error);
-    res.status(503).json({ error: "ไม่สามารถอ่านข้อมูลคะแนนจาก Blob ได้" });
+    return res.status(503).json({ error: "ไม่สามารถอ่านข้อมูลคะแนนจาก Blob ได้" });
   }
 });
 
 app.get("/api/status", async (_req, res) => {
+  noStore(res);
   try {
     const data = await readData();
-    res.set("Cache-Control", "no-store");
-    res.json({
+    return res.json({
       project: "OFFROAD VOTE TRACKER",
       server: "online",
       database: "vercel_blob",
@@ -87,102 +106,79 @@ app.get("/api/status", async (_req, res) => {
     });
   } catch (error) {
     console.error("Blob status failed:", error);
-    res.status(503).json({ server: "online", database: "error" });
+    return res.status(503).json({ server: "online", database: "error", dataStatus: "error" });
   }
 });
 
 app.post("/api/admin/scores", async (req, res) => {
-  const expected = process.env.ADMIN_API_KEY;
-  const authorization = req.headers.authorization || "";
-  if (!expected || authorization !== "Bearer " + expected) {
-    return res.status(401).json({ error: "Unauthorized" });
-  }
+  noStore(res);
+  if (!isAuthorized(req)) return res.status(401).json({ success: false, error: "Unauthorized" });
+
   try {
     const candidates = normalizeCandidates(req.body && req.body.candidates);
+    const source = typeof req.body.source === "string" && req.body.source.trim()
+      ? req.body.source.trim().slice(0, 300)
+      : "Manual verified snapshot";
     const previous = await readData();
     const updatedAt = new Date().toISOString();
+    const entry = {
+      updatedAt,
+      source,
+      candidates: candidates.map(({ name, websitePercent, linePercent, combinedPercent }) =>
+        ({ name, websitePercent, linePercent, combinedPercent }))
+    };
+    const history = [
+      ...(previous && Array.isArray(previous.history) ? previous.history : []),
+      entry
+    ].slice(-MAX_HISTORY);
     const snapshot = {
       updatedAt,
-      source: req.body.source || "Manual verified snapshot",
+      source,
       candidates,
       sources: SOURCES,
       status: "manual_verified",
-      history: [
-        ...((previous && Array.isArray(previous.history)) ? previous.history : []),
-        {
-          updatedAt,
-          source: req.body.source || "Manual verified snapshot",
-          candidates: candidates.map(({ name, websitePercent, linePercent, combinedPercent }) =>
-            ({ name, websitePercent, linePercent, combinedPercent }))
-        }
-      ].slice(-500)
+      history
     };
+
     await put(DATA_KEY, JSON.stringify(snapshot), {
       access: "private",
       addRandomSuffix: false,
       allowOverwrite: true,
       contentType: "application/json"
     });
+
     const verified = await readData();
-    if (!verified || verified.updatedAt !== updatedAt ||
-        verified.candidates.length !== 8 ||
-        verified.history.length !== snapshot.history.length) {
-      throw new Error("Blob read-back verification failed");
-    }
-    res.json({ success: true, persisted: true, updatedAt, candidateCount: 8, historyCount: verified.history.length });
+    const matches = verified &&
+      verified.updatedAt === updatedAt &&
+      Array.isArray(verified.candidates) &&
+      verified.candidates.length === 8 &&
+      Array.isArray(verified.history) &&
+      verified.history.length === history.length &&
+      verified.candidates.every((item, index) =>
+        item.name === candidates[index].name &&
+        item.websitePercent === candidates[index].websitePercent &&
+        item.linePercent === candidates[index].linePercent &&
+        item.combinedPercent === candidates[index].combinedPercent
+      );
+    if (!matches) throw new Error("Blob read-back verification failed");
+
+    return res.json({
+      success: true,
+      persisted: true,
+      verified: true,
+      updatedAt,
+      candidateCount: verified.candidates.length,
+      historyCount: verified.history.length
+    });
   } catch (error) {
     console.error("Score update failed:", error);
-    res.status(400).json({ error: error.message || "Score update failed" });
-  }
-});
-
-
-// One-time, fixed snapshot import. Remove this route immediately after verified execution.
-app.post("/api/internal/import-7f2c9a61d4e8b305", async (_req, res) => {
-  try {
-    const marker = "data/import-7f2c9a61d4e8b305.done";
-    try {
-      const done = await get(marker, { access: "private" });
-      if (done && done.statusCode === 200) return res.status(409).json({ error: "Already applied" });
-    } catch (error) {
-      if (!/not found|404/i.test(String(error && error.message))) throw error;
-    }
-    const candidates = normalizeCandidates([
-      { name: "Offroad KTP", websitePercent: 48.48, linePercent: 32.21 },
-      { name: "Bank", websitePercent: 27.99, linePercent: 21.63 },
-      { name: "Tee (Wanpichit)", websitePercent: 5.25, linePercent: 19.34 },
-      { name: "Chef", websitePercent: 13.43, linePercent: 9.94 },
-      { name: "Ongsa", websitePercent: 1.92, linePercent: 13.26 },
-      { name: "Ouwou", websitePercent: 1.05, linePercent: 2.18 },
-      { name: "Tutor", websitePercent: 1.51, linePercent: 0.57 },
-      { name: "Tee (Boonyakiat)", websitePercent: 0.36, linePercent: 0.85 }
-    ]);
-    const previous = await readData();
-    const updatedAt = new Date().toISOString();
-    const source = "TBO และ LINE TODAY จากภาพหน้าจอ 17 ธ.ค. 2569 เวลา 08:14–08:15 น.";
-    const snapshot = {
-      updatedAt, source, candidates, sources: SOURCES, status: "manual_verified",
-      history: [
-        ...((previous && Array.isArray(previous.history)) ? previous.history : []),
-        { updatedAt, source, candidates }
-      ].slice(-500)
-    };
-    await put(DATA_KEY, JSON.stringify(snapshot), {
-      access: "private", addRandomSuffix: false, allowOverwrite: true,
-      contentType: "application/json"
+    return res.status(503).json({
+      success: false,
+      persisted: false,
+      error: error.message === "Blob read-back verification failed"
+        ? error.message
+        : (error.message || "Score update failed")
     });
-    await put(marker, JSON.stringify({ updatedAt }), {
-      access: "private", addRandomSuffix: false, allowOverwrite: true,
-      contentType: "application/json"
-    });
-    const verified = await readData();
-    if (!verified || verified.updatedAt !== updatedAt || verified.history.length !== snapshot.history.length) {
-      throw new Error("Blob read-back verification failed");
-    }
-    return res.json({ success: true, persisted: true, updatedAt, historyCount: verified.history.length, candidates: verified.candidates });
-  } catch (error) {
-    console.error("One-time import failed:", error);
-    return res.status(503).json({ error: "Snapshot import failed" });
   }
 });
 
