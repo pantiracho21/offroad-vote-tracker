@@ -23,7 +23,7 @@
 <main class="container">
 <section class="hero"><p class="eyebrow">ADMIN PANEL</p><h1>อัปเดต<span>คะแนน</span></h1><p>ส่งคะแนนผ่านระบบยืนยันตัวตน และบันทึกประวัติลง Vercel Blob</p></section>
 <section class="card">
-<h2>คะแนนชุดล่าสุดจากภาพ 17 ธ.ค. 2569 เวลา 23:35–23:37 น.</h2>
+<h2>กรอกคะแนนจากภาพชุดล่าสุด</h2>
 <p class="muted">แก้ตัวเลขได้ก่อนบันทึก ระบบคำนวณคะแนนรวม TBO/LINE แบบ 50:50 ให้อัตโนมัติ</p>
 <div class="admin-grid admin-head admin-row"><span>ผู้เข้าชิง</span><span>TBO (%)</span><span>LINE (%)</span></div>
 <div id="scoreRows"></div>
@@ -60,7 +60,7 @@ function renderRows(data){
   const line=document.createElement("input"); line.type="number"; line.min="0"; line.max="100"; line.step="0.01"; line.value=p[2]; line.dataset.index=i; line.dataset.channel="line"; line.setAttribute("aria-label",p[0]+" LINE TODAY");
   row.append(name,tbo,line); rows.append(row);
  });
- rows.addEventListener("input",updateTotals);
+ rows.oninput=updateTotals;
  updateTotals();
 }
 function getValues(){
@@ -91,7 +91,7 @@ document.getElementById("saveBtn").addEventListener("click",async()=>{
  const btn=document.getElementById("saveBtn");btn.disabled=true;btn.textContent="กำลังบันทึกและตรวจสอบ...";
  try{
   const response=await fetch("/api/admin/scores",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},body:JSON.stringify({
-   source:"TBO + LINE TODAY จากภาพหน้าจอ 17 ธ.ค. 2569 เวลา 23:35–23:37 น.",
+   source:"TBO + LINE TODAY จากภาพหน้าจอที่ผู้ดูแลส่งให้ตรวจสอบ",
    candidates:values.map(p=>({name:p[0],websitePercent:p[1],linePercent:p[2]}))
   })});
   const result=await response.json();
