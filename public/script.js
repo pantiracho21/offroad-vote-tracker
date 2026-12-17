@@ -67,7 +67,7 @@ function showHistory() {
     .map(item => `
       <div class="history-item">
         <strong>${item.percentage.toFixed(2)}%</strong>
-        <span>${formatNumber(item.votes)} คะแนน</span>
+        <span>${formatPercent(item.votes)} คะแนนรวม</span>
         <small>${item.time}</small>
       </div>
     `).join("");
@@ -112,7 +112,7 @@ function renderScores(data) {
     person => person === offroad
   ) + 1;
 
-  const percentage = offroad.votes / total * 100;
+  const percentage = offroad.votes;
   const second = candidates[1];
 
   const difference = second
@@ -130,7 +130,7 @@ function renderScores(data) {
 
   document.getElementById("difference").textContent =
     (difference >= 0 ? "+" : "") +
-    formatNumber(difference);
+    formatPercent(difference);
 
   document.getElementById("dataStatus").textContent =
     "เชื่อมต่อแล้ว";
@@ -155,7 +155,13 @@ function renderScores(data) {
     `;
   }).join("");
 
-  window.__serverHistory = Array.isArray(data.history) ? data.history.map(item => ({\n    hour: item.updatedAt,\n    time: new Date(item.updatedAt).toLocaleString("th-TH"),\n    votes: (item.candidates || []).find(x => /offroad/i.test(x.name))?.combinedPercent || 0,\n    percentage: (item.candidates || []).find(x => /offroad/i.test(x.name))?.combinedPercent || 0\n  })) : [];\n  showHistory();
+  window.__serverHistory = Array.isArray(data.history) ? data.history.map(item => ({
+    hour: item.updatedAt,
+    time: new Date(item.updatedAt).toLocaleString("th-TH"),
+    votes: (item.candidates || []).find(x => /offroad/i.test(x.name))?.combinedPercent || 0,
+    percentage: (item.candidates || []).find(x => /offroad/i.test(x.name))?.combinedPercent || 0
+  })) : [];
+  showHistory();
 
   const updated = data.updatedAt
     ? new Date(data.updatedAt)
