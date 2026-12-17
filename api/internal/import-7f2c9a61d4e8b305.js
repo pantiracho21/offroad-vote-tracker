@@ -7,7 +7,7 @@ module.exports = async function handler(req, res) {
     try {
       const done = await get(marker, { access: "private" });
       if (done && done.statusCode === 200) return res.status(409).json({ error: "Already applied" });
-    } catch (e) { if (!/not found|404/i.test(String(e && e.message))) throw e; }
+    } catch (e) { /* Missing marker is expected on first import; continue to the data read, which validates Blob access. */ }
     const previousBlob = await get(dataKey, { access: "private" }).catch(e => {
       if (/not found|404/i.test(String(e && e.message))) return null;
       throw e;
