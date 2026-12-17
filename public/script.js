@@ -52,7 +52,7 @@ function saveHistory(person, percentage) {
 }
 
 function showHistory() {
-  const history = getHistory();
+  const history = window.__serverHistory || getHistory();
   const container = document.getElementById("history");
 
   if (!container) return;
@@ -123,7 +123,7 @@ function renderScores(data) {
     "#" + rank;
 
   document.getElementById("votes").textContent =
-    formatNumber(offroad.votes);
+    formatPercent(offroad.votes);
 
   document.getElementById("percentage").textContent =
     formatPercent(percentage);
@@ -138,7 +138,7 @@ function renderScores(data) {
   const ranking = document.getElementById("ranking");
 
   ranking.innerHTML = candidates.map((person, index) => {
-    const share = person.votes / total * 100;
+    const share = Number(person.votes);
 
     return `
       <div class="candidate">
@@ -150,13 +150,12 @@ function renderScores(data) {
           <div class="bar-fill"
                style="width:${share}%"></div>
         </div>
-        <small>${formatNumber(person.votes)} คะแนน</small>
+        <small>${formatPercent(share)} คะแนนรวม</small>
       </div>
     `;
   }).join("");
 
-  saveHistory(offroad, percentage);
-  showHistory();
+  window.__serverHistory = Array.isArray(data.history) ? data.history.map(item => ({\n    hour: item.updatedAt,\n    time: new Date(item.updatedAt).toLocaleString("th-TH"),\n    votes: (item.candidates || []).find(x => /offroad/i.test(x.name))?.combinedPercent || 0,\n    percentage: (item.candidates || []).find(x => /offroad/i.test(x.name))?.combinedPercent || 0\n  })) : [];\n  showHistory();
 
   const updated = data.updatedAt
     ? new Date(data.updatedAt)
